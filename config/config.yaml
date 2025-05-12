@@ -1,0 +1,141 @@
+# AI-Powered Clinical Decision Support System Configuration
+# Early Sepsis Detection
+
+# Data Generation Settings
+data:
+  n_patients: 5000
+  sepsis_prevalence: 0.10  # 10% sepsis rate
+  icu_stay_hours:
+    min: 24
+    max: 168
+  vitals_frequency_hours: 1
+  labs_frequency_hours: 4
+  random_seed: 42
+  output_dir: "data/synthetic"
+
+# Vital Signs Normal Ranges (used for synthetic data generation)
+vitals:
+  heart_rate:
+    normal_mean: 80
+    normal_std: 10
+    sepsis_increase: 25
+  systolic_bp:
+    normal_mean: 120
+    normal_std: 10
+    sepsis_decrease: 20
+  diastolic_bp:
+    normal_mean: 80
+    normal_std: 8
+    sepsis_decrease: 15
+  temperature:
+    normal_mean: 37.0
+    normal_std: 0.3
+    sepsis_increase: 1.5
+  respiratory_rate:
+    normal_mean: 16
+    normal_std: 2
+    sepsis_increase: 8
+  spo2:
+    normal_mean: 98
+    normal_std: 1
+    sepsis_decrease: 5
+
+# Lab Values Normal Ranges
+labs:
+  lactate:
+    normal_mean: 1.0
+    normal_std: 0.3
+    sepsis_increase: 3.0
+    unit: "mmol/L"
+  wbc:
+    normal_mean: 7.5
+    normal_std: 2.0
+    sepsis_change: 8.0  # Can go high or low
+    unit: "10^9/L"
+  creatinine:
+    normal_mean: 1.0
+    normal_std: 0.2
+    sepsis_increase: 1.5
+    unit: "mg/dL"
+  platelets:
+    normal_mean: 250
+    normal_std: 50
+    sepsis_decrease: 100
+    unit: "10^9/L"
+  bilirubin:
+    normal_mean: 0.7
+    normal_std: 0.3
+    sepsis_increase: 2.0
+    unit: "mg/dL"
+
+# Feature Engineering Settings
+features:
+  rolling_windows_hours: [2, 6, 12]
+  statistics: ["mean", "std", "min", "max", "slope"]
+  prediction_horizon_hours: 6  # Predict sepsis 6 hours ahead
+
+# Model Training Settings
+training:
+  test_size: 0.2
+  val_size: 0.1
+  random_state: 42
+
+  # Logistic Regression
+  logistic_regression:
+    C: 1.0
+    max_iter: 1000
+    class_weight: "balanced"
+
+  # Random Forest
+  random_forest:
+    n_estimators: 100
+    max_depth: 10
+    min_samples_split: 5
+    class_weight: "balanced"
+
+  # XGBoost
+  xgboost:
+    n_estimators: 200
+    max_depth: 6
+    learning_rate: 0.1
+    subsample: 0.8
+    colsample_bytree: 0.8
+    scale_pos_weight: 9  # ~1/sepsis_prevalence
+
+  # LSTM
+  lstm:
+    hidden_size: 64
+    num_layers: 2
+    dropout: 0.3
+    learning_rate: 0.001
+    batch_size: 32
+    epochs: 50
+    early_stopping_patience: 5
+    sequence_length: 24  # 24 hours of history
+
+# Evaluation Settings
+evaluation:
+  metrics:
+    - auroc
+    - auprc
+    - sensitivity
+    - specificity
+    - precision
+    - f1_score
+  threshold_optimization: "f1"  # Optimize threshold for F1
+  early_warning_windows_hours: [6, 8, 10, 12]
+
+# API Settings
+api:
+  host: "0.0.0.0"
+  port: 8000
+  model_path: "models/best_model.joblib"
+
+# Dashboard Settings
+dashboard:
+  port: 8501
+  refresh_interval_seconds: 30
+  risk_thresholds:
+    low: 0.3
+    medium: 0.6
+    high: 0.8
